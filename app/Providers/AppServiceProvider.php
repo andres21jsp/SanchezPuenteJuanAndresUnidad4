@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -14,14 +14,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Utilizar HTTPS cuando ExpenseFlow se acceda
-        // mediante el dominio público de Cloudflare Tunnel.
-        if (
-            app()->runningInConsole() === false &&
-            str_ends_with(
-                request()->getHost(),
-                '.trycloudflare.com'
-            )
+        if (app()->runningInConsole()) {
+            return;
+        }
+
+        $appUrl = config('app.url');
+        $configuredHost = parse_url($appUrl, PHP_URL_HOST);
+
+        if (str_ends_with($configuredHost ?? '', '.app.github.dev')) {
+            URL::forceRootUrl($appUrl);
+            URL::forceScheme('https');
+        } elseif (
+            str_ends_with(request()->getHost(), '.trycloudflare.com')
         ) {
             URL::forceScheme('https');
         }
